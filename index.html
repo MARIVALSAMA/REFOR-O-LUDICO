@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jornada do Saber - Roleta Interativa 2.0</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .tab-button.active {
+            background-color: #3b82f6;
+            color: #ffffff;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .canvasContainer {
+            position: relative;
+            width: 350px;
+            height: 350px;
+        }
+        .rouletteCanvas {
+            transform: rotate(90deg);
+        }
+        .spinBtn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #fff;
+            border: 8px solid #fff;
+            box-shadow: 0 0 10px rgba(0,0,0,0.2);
+            cursor: pointer;
+            font-weight: bold;
+            color: #333;
+            transition: transform 0.2s ease;
+        }
+        .spinBtn:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+        .pointer {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-bottom: 30px solid #ef4444; 
+        }
+        .result {
+            transition: opacity 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <div class="container mx-auto max-w-2xl text-center">
+        
+        <header class="mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold text-blue-600">🚀 Roleta do Saber 2.0</h1>
+            <p class="mt-2 text-lg text-slate-600">Escolha o tipo de jogo e descubra a missão do dia!</p>
+        </header>
+
+        <!-- Abas de Navegação -->
+        <div class="mb-6 bg-slate-200 p-1 rounded-lg flex space-x-1">
+            <button class="tab-button active w-full py-2 px-4 rounded-md font-semibold transition" onclick="showTab('analogico')">🎲 Jogos Analógicos</button>
+            <button class="tab-button w-full py-2 px-4 rounded-md font-semibold transition" onclick="showTab('digital')">💻 Jogos Digitais</button>
+        </div>
+
+        <!-- Conteúdo da Aba Analógica -->
+        <main id="analogico" class="tab-content active bg-white p-6 rounded-2xl shadow-lg border border-slate-200 flex-col items-center">
+            <div class="canvasContainer relative mb-6 mx-auto">
+                <div class="pointer"></div>
+                <canvas id="analogicoCanvas" class="rouletteCanvas" width="350" height="350"></canvas>
+                <button id="analogicoSpinBtn" class="spinBtn">GIRAR</button>
+            </div>
+            
+            <div id="analogicoResult" class="result w-full opacity-0 bg-slate-100 p-6 rounded-xl border border-slate-200">
+                <h3 id="analogico-tema" class="text-2xl font-bold text-blue-600">Sua missão será revelada...</h3>
+                <div class="mt-4 text-left">
+                    <p class="text-sm md:text-base"><strong class="font-semibold">🎲 Atividade:</strong> <span id="analogico-atividade">...</span></p>
+                    <p class="text-lg mt-4 font-semibold text-center"><strong class="font-semibold">🏆 Recompensa:</strong> <span id="analogico-medalha">...</span></p>
+                </div>
+            </div>
+        </main>
+
+        <!-- Conteúdo da Aba Digital -->
+        <main id="digital" class="tab-content bg-white p-6 rounded-2xl shadow-lg border border-slate-200 flex-col items-center">
+            <div class="canvasContainer relative mb-6 mx-auto">
+                <div class="pointer"></div>
+                <canvas id="digitalCanvas" class="rouletteCanvas" width="350" height="350"></canvas>
+                <button id="digitalSpinBtn" class="spinBtn">GIRAR</button>
+            </div>
+            
+            <div id="digitalResult" class="result w-full opacity-0 bg-slate-100 p-6 rounded-xl border border-slate-200">
+                <h3 id="digital-tema" class="text-2xl font-bold text-blue-600">Sua missão será revelada...</h3>
+                <div class="mt-4 text-left">
+                    <p class="text-sm md:text-base"><strong class="font-semibold">💻 Jogo:</strong> <span id="digital-jogo">...</span></p>
+                    <p class="text-lg mt-4 font-semibold text-center"><strong class="font-semibold">🏆 Recompensa:</strong> <span id="digital-medalha">...</span></p>
+                </div>
+                 <a id="digital-link" href="#" target="_blank" class="hidden mt-4 inline-block bg-green-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-green-600 transition">▶️ Jogar Agora!</a>
+            </div>
+        </main>
+
+    </div>
+
+    <script>
+        const allActivities = [
+            { tema: "Operações básicas", analogico: "Dominó de operações, trilha da matemática", digital: { nome: "Matemática Divertida", url: "https://www.escolagames.com.br/jogos/matematicaDivertida/" }, medalha: "🏅 Mestre dos Cálculos", cor: "#3b82f6" },
+            { tema: "Problemas com dinheiro", analogico: "Jogo da Lojinha, mercado fictício", digital: { nome: "Quanto Sobra?", url: "https://www.escolagames.com.br/jogos/quantoSobra/" }, medalha: "💰 Guardião das Finanças", cor: "#2563eb" },
+            { tema: "Medidas", analogico: "Relógio, bingo de medidas", digital: { nome: "Relógio Interativo", url: "https://www.abcya.com/games/telling_time" }, medalha: "⏰ Senhor do Tempo", cor: "#1d4ed8" },
+            { tema: "Frações e decimais", analogico: "Pizza de frações, dominó de frações", digital: { nome: "Frações", url: "https://www.escolagames.com.br/jogos/fracoes/" }, medalha: "🍕 Mestre das Fatias", cor: "#3b82f6" },
+            { tema: "Tabelas e gráficos", analogico: "Leitura de gráficos em cartelas", digital: { nome: "Gráficos", url: "https://www.ludoeducativo.com.br/pt/play/matematica/graficos_e_estatistica" }, medalha: "📊 Explorador de Dados", cor: "#2563eb" },
+            { tema: "Geometria e perímetro", analogico: "Tangram, sólidos com palitos", digital: { nome: "Blocos Espaciais", url: "https://www.escolagames.com.br/jogos/blocosEspaciais/" }, medalha: "📐 Arquiteto Geométrico", cor: "#1d4ed8" },
+            { tema: "Sequência lógica", analogico: "Sequência com cartões coloridos", digital: { nome: "Fuzz Bugs Patterns", url: "https://www.abcya.com/games/fuzz_bugs_patterns" }, medalha: "🧠 Decifrador de Padrões", cor: "#3b82f6" },
+            { tema: "Porcentagem", analogico: "Mercado com descontos simulados", digital: { nome: "Resolução de Problemas", url: "https://www.ludoeducativo.com.br/pt/play/matematica/resolucao_de_problemas" }, medalha: "💹 Estrategista de Descontos", cor: "#2563eb" },
+            { tema: "Números romanos", analogico: "Jogo da memória com romanos", digital: { nome: "Números Romanos", url: "https://www.escolagames.com.br/jogos/numerosRomanos/" }, medalha: "🏛️ Legionário dos Números", cor: "#1d4ed8" },
+            { tema: "Expressões numéricas", analogico: "Desafio com dado e cálculos", digital: { nome: "Racha Cuca", url: "https://rachacuca.com.br/" }, medalha: "🧩 Mestre dos Enigmas", cor: "#3b82f6" },
+            { tema: "Gêneros textuais (Contos)", analogico: "Leitura com perguntas e respostas", digital: { nome: "Reino das Palavras", url: "https://www.escolagames.com.br/jogos/reinoPalavras/" }, medalha: "📜 Contador de Histórias", cor: "#10b981" },
+            { tema: "Tirinhas e HQs", analogico: "Sequência embaralhada", digital: { nome: "Tirinhas da Mônica", url: "https://turmadamonica.uol.com.br/tirinhas/" }, medalha: "💬 Detetive das Histórias", cor: "#059669" },
+            { tema: "Textos instrucionais", analogico: "Jogo da receita ou bula", digital: { nome: "Interpretação de Texto", url: "https://www.ludoeducativo.com.br/pt/play/portugues/interpretacao_de_texto" }, medalha: "👨‍🍳 Mestre Cuca", cor: "#047857" },
+            { tema: "Reportagem e notícia", analogico: "Jornal da sala", digital: { nome: "Notícias Educacionais", url: "https://www.educamaisbrasil.com.br/educacao/noticias" }, medalha: "📰 Repórter da Verdade", cor: "#10b981" },
+            { tema: "Texto de opinião", analogico: "Debate com cartas de opinião", digital: { nome: "Interpretação de Textos", url: "https://www.escolagames.com.br/jogos/interpretacaoTextos/" }, medalha: "🗣️ O Grande Debatedor", cor: "#059669" },
+            { tema: "Gráficos e infográficos", analogico: "Complete o gráfico", digital: { nome: "Gráfico de Pizza", url: "https://www.abcya.com/games/pie_chart" }, medalha: "📈 Decifrador de Gráficos", cor: "#047857" },
+            { tema: "Cartazes e propagandas", analogico: "Criação de cartaz e votação", digital: { nome: "Gêneros Textuais", url: "https://www.ludoeducativo.com.br/pt/play/portugues/generos_textuais" }, medalha: "📢 Gênio da Publicidade", cor: "#10b981" },
+            { tema: "Pontuação", analogico: "Bingo, roleta dos sinais", digital: { nome: "Sinais de Pontuação", url: "https://www.escolagames.com.br/jogos/sinaisPontuacao/" }, medalha: "❗️ Guardião da Pontuação", cor: "#f59e0b" },
+            { tema: "Ortografia", analogico: "Forca, trilha ortográfica", digital: { nome: "Palavra Legal", url: "https://tvescola.org.br/" }, medalha: "✏️ Escrivão Exemplar", cor: "#d97706" },
+            { tema: "Conectivos e coesão", analogico: "Quebra-cabeça de frases", digital: { nome: "Conjunções", url: "https://www.ludoeducativo.com.br/pt/play/portugues/conjuncoes" }, medalha: "🔗 Mestre das Conexões", cor: "#b45309" },
+            { tema: "Tempos verbais", analogico: "Dado verbal, frases embaralhadas", digital: { nome: "Tempos Verbais", url: "https://www.escolagames.com.br/jogos/temposVerbais/" }, medalha: "⏳ Viajante do Tempo", cor: "#f59e0b" },
+            { tema: "Classes gramaticais", analogico: "Memória de substantivo/adjetivo", digital: { nome: "Classes de Palavras", url: "https://www.ludoeducativo.com.br/pt/play/portugues/classes_de_palavras" }, medalha: "📚 Arquivista de Palavras", cor: "#d97706" },
+            { tema: "Gêneros textuais", analogico: "Adivinhe o gênero com fichas", digital: { nome: "Gêneros Textuais", url: "https://www.escolagames.com.br/jogos/generosTextuais/" }, medalha: "🎭 Mestre dos Gêneros", cor: "#b45309" },
+            { tema: "Acentuação", analogico: "Baralho com sílabas", digital: { nome: "Bruxa dos Acentos", url: "https://www.escolagames.com.br/jogos/bruxaAcentos/" }, medalha: "´ Caçador de Acentos", cor: "#f59e0b" },
+            { tema: "Formação de palavras", analogico: "Dominó com prefixos e sufixos", digital: { nome: "Formação de Palavras", url: "https://tvescola.org.br/" }, medalha: "🧱 Construtor de Vocábulos", cor: "#d97706" },
+            { tema: "Coerência textual", analogico: "Histórias embaralhadas", digital: { nome: "Story Maker", url: "https://www.abcya.com/games/story_maker" }, medalha: "➡️ Organizador de Ideias", cor: "#b45309" },
+            { tema: "Revisão geral", analogico: "Caça-palavras, trilha de revisão", digital: { nome: "Kahoot!", url: "https://kahoot.it/" }, medalha: "👑 Sábio da Jornada", cor: "#ef4444" },
+        ];
+
+        const analogActivities = allActivities.map(act => ({ tema: act.tema, atividade: act.analogico, medalha: act.medalha, cor: act.cor }));
+        const digitalActivities = allActivities.map(act => ({ tema: act.tema, jogo: act.digital.nome, url: act.digital.url, medalha: act.medalha, cor: act.cor }));
+
+        function setupRoulette(type) {
+            const canvas = document.getElementById(`${type}Canvas`);
+            const spinBtn = document.getElementById(`${type}SpinBtn`);
+            const resultDiv = document.getElementById(`${type}Result`);
+            const activities = type === 'analogico' ? analogActivities : digitalActivities;
+            
+            const ctx = canvas.getContext('2d');
+            const numSegments = activities.length;
+            const segmentAngle = 2 * Math.PI / numSegments;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = canvas.width / 2 - 10;
+            let startAngle = 0;
+            let isSpinning = false;
+            
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                
+                for (let i = 0; i < numSegments; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    const angle = segmentAngle * i + startAngle;
+                    ctx.arc(0, 0, radius, angle, angle + segmentAngle);
+                    ctx.closePath();
+                    ctx.fillStyle = activities[i].cor;
+                    ctx.fill();
+                    
+                    ctx.save();
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 9px Inter';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    const textAngle = angle + segmentAngle / 2;
+                    ctx.rotate(textAngle);
+                    const text = activities[i].tema.length > 15 ? activities[i].tema.substring(0, 13) + '...' : activities[i].tema;
+                    ctx.fillText(text, radius * 0.65, 0);
+                    ctx.restore();
+                }
+                ctx.restore();
+            }
+
+            function spin() {
+                if (isSpinning) return;
+                isSpinning = true;
+                resultDiv.style.opacity = 0;
+                if (type === 'digital') document.getElementById('digital-link').classList.add('hidden');
+
+                const spinAngleStart = Math.random() * 10 + 10;
+                const spinTimeTotal = 3000;
+                let spinTime = 0;
+
+                function easeOut(t, b, c, d) { t /= d; t--; return c * (t * t * t + 1) + b; }
+
+                function rotate() {
+                    spinTime += 20;
+                    if (spinTime >= spinTimeTotal) {
+                        stop();
+                        return;
+                    }
+                    const spinAngle = spinAngleStart - easeOut(spinTime, 0, spinAngleStart, spinTimeTotal);
+                    startAngle += (spinAngle * Math.PI / 180);
+                    draw();
+                    requestAnimationFrame(rotate);
+                }
+                rotate();
+            }
+
+            function stop() {
+                isSpinning = false;
+                const degrees = (startAngle * 180 / Math.PI + 360) % 360;
+                const index = Math.floor((360 - degrees) / (360 / numSegments));
+                displayResult(activities[index]);
+            }
+
+            function displayResult(activity) {
+                document.getElementById(`${type}-tema`).innerText = activity.tema;
+                document.getElementById(`${type}-medalha`).innerText = activity.medalha;
+                if (type === 'analogico') {
+                    document.getElementById('analogico-atividade').innerText = activity.atividade;
+                } else {
+                    document.getElementById('digital-jogo').innerText = activity.jogo;
+                    const link = document.getElementById('digital-link');
+                    link.href = activity.url;
+                    link.classList.remove('hidden');
+                }
+                resultDiv.style.opacity = 1;
+            }
+
+            spinBtn.addEventListener('click', spin);
+            draw();
+        }
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`.tab-button[onclick="showTab('${tabName}')"]`).classList.add('active');
+        }
+
+        window.onload = () => {
+            setupRoulette('analogico');
+            setupRoulette('digital');
+        };
+    </script>
+</body>
+</html>
+
